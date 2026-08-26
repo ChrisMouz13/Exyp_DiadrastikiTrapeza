@@ -2,8 +2,9 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems; // Προσθήκη για τα UI Events
 
-public class ExhibitNavigator : MonoBehaviour
+public class ExhibitNavigator : MonoBehaviour, IBeginDragHandler, IDragHandler, IEndDragHandler
 {
     // Public array of GameObjects to hold the exhibit elements.
     public GameObject[] ExhibitElements;
@@ -20,7 +21,6 @@ public class ExhibitNavigator : MonoBehaviour
 
     private int currentIndex = 0;
     private Vector2 startTouchPosition;
-    private Vector2 currentTouchPosition;
     private bool isSwiping = false;
 
     // Η OnEnable καλείται κάθε φορά που το GameObject γίνεται Active.
@@ -33,7 +33,6 @@ public class ExhibitNavigator : MonoBehaviour
     void Start()
     {
         // Assigning onClick listeners to buttons to handle exhibit element selection.
-        // Αυτό μένει στην Start γιατί θέλουμε να γίνει μόνο μία φορά.
         for (int i = 0; i < ElementsButtons.Length; i++)
         {
             int index = i; // Local copy of the index for use in the lambda expression below
@@ -41,51 +40,42 @@ public class ExhibitNavigator : MonoBehaviour
         }
     }
 
-    void Update()
+    // Καλείται από το Unity Event System όταν ξεκινάει το σύρσιμο ΠΑΝΩ στο GameObject
+    public void OnBeginDrag(PointerEventData eventData)
     {
-        HandleSwipeInput();
+        startTouchPosition = eventData.position;
+        isSwiping = true;
     }
 
-    private void HandleSwipeInput()
+    // Καλείται συνεχώς από το Unity όσο διαρκεί το σύρσιμο
+    public void OnDrag(PointerEventData eventData)
     {
-        // Λειτουργεί και με ποντίκι και με touch οθόνες στα Windows 
+        if (!isSwiping) return;
 
-        // Όταν ακουμπάει η οθόνη
-        if (Input.GetMouseButtonDown(0))
+        Vector2 distance = eventData.position - startTouchPosition;
+
+        // Ελέγχουμε αν η απόσταση ξεπέρασε το όριο στον άξονα Χ
+        if (Mathf.Abs(distance.x) > swipeThreshold)
         {
-            startTouchPosition = Input.mousePosition;
-            isSwiping = true;
-        }
+            isSwiping = false; // Σταματάμε να ελέγχουμε το τρέχον swipe για να μην αλλάξει πολλές εικόνες μαζί
 
-        // Όσο σέρνει το δάχτυλο/ποντίκι
-        if (Input.GetMouseButton(0) && isSwiping)
-        {
-            currentTouchPosition = Input.mousePosition;
-            Vector2 distance = currentTouchPosition - startTouchPosition;
-
-            // Ελέγχουμε αν η απόσταση ξεπέρασε το όριο στον άξονα Χ
-            if (Mathf.Abs(distance.x) > swipeThreshold)
+            if (distance.x < 0)
             {
-                isSwiping = false; // Σταματάμε να ελέγχουμε το τρέχον swipe για να μην αλλάξει πολλές εικόνες μαζί
-
-                if (distance.x < 0)
-                {
-                    // Swipe Αριστερά -> Επόμενη εικόνα
-                    NextElement();
-                }
-                else if (distance.x > 0)
-                {
-                    // Swipe Δεξιά -> Προηγούμενη εικόνα
-                    PreviousElement();
-                }
+                // Swipe Αριστερά -> Επόμενη εικόνα
+                NextElement();
+            }
+            else if (distance.x > 0)
+            {
+                // Swipe Δεξιά -> Προηγούμενη εικόνα
+                PreviousElement();
             }
         }
+    }
 
-        // Όταν σηκωθεί το δάχτυλο, κάνουμε reset το state
-        if (Input.GetMouseButtonUp(0))
-        {
-            isSwiping = false;
-        }
+    // Καλείται όταν σηκωθεί το δάχτυλο/ποντίκι
+    public void OnEndDrag(PointerEventData eventData)
+    {
+        isSwiping = false;
     }
 
     public void NextElement()
@@ -123,7 +113,7 @@ public class ExhibitNavigator : MonoBehaviour
     {
         if (ExhibitElements == null || ExhibitElements.Length == 0) return;
 
-        currentIndex = index; // Αποθηκεύουμε το τρέχον index για να ξέρει το swipe από πού ξεκινάει
+        currentIndex = index; // Αποθηκεύουμε το τρέχον index
 
         // Deactivate all elements and reset all buttons to UnSelected state
         for (int i = 0; i < ExhibitElements.Length; i++)

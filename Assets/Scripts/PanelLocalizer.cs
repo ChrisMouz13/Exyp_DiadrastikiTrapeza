@@ -1,23 +1,24 @@
 ﻿using UnityEngine;
-using UnityEngine.UI; // Χρησιμοποίησε TMPro αν έχεις TextMeshPro
+using UnityEngine.UI;
 
+[ExecuteAlways] // Επιτρέπει στο script να τρέχει και στο Editor Mode
 public class PanelLocalizer : MonoBehaviour
 {
     // Δομή για τα κείμενα
     [System.Serializable]
     public class LocalizedText
     {
-        public string description; // Για να ξέρεις τι είναι στον Inspector (π.χ. "Title")
-        public Text textComponent; // Αν έχεις TextMeshPro, άλλαξέ το σε TextMeshProUGUI
+        public string description;
+        public Text textComponent;
 
-        [TextArea(3, 10)] // Μεγάλο πεδίο για να χωράνε οι παράγραφοι
+        [TextArea(3, 10)]
         public string greekText;
 
         [TextArea(3, 10)]
         public string englishText;
     }
 
-    // Δομή για τις εικόνες (π.χ. κουμπιά που αλλάζουν σημαίες ή γραφικά)
+    // Δομή για τις εικόνες
     [System.Serializable]
     public class LocalizedImage
     {
@@ -31,18 +32,46 @@ public class PanelLocalizer : MonoBehaviour
     public LocalizedText[] textsToTranslate;
     public LocalizedImage[] imagesToTranslate;
 
-    // Καλείται αυτόματα από το Unity κάθε φορά που το GameObject (Bubble) ενεργοποιείται
+    [Header("Editor Preview")]
+    [Tooltip("Τσέκαρέ το για να δεις τα Αγγλικά στον Editor. Στο Play Mode η γλώσσα ρυθμίζεται κανονικά από το OnEnable.")]
+    public bool previewEnglish;
+
+    // Καλείται αυτόματα από το Unity κάθε φορά που το GameObject ενεργοποιείται
     private void OnEnable()
     {
-        SetGreek();
+        if (Application.isPlaying)
+        {
+            // Η κανονική συμπεριφορά όταν τρέχει η εφαρμογή
+            SetGreek();
+        }
+        else
+        {
+            // Η συμπεριφορά όταν είμαστε στον Editor
+            ApplyLanguage(!previewEnglish);
+        }
     }
 
-    // Καλούνται από τα UI Buttons του συγκεκριμένου panel
+#if UNITY_EDITOR
+    // Καλείται αυτόματα κάθε φορά που αλλάζεις μια τιμή στον Inspector
+    private void OnValidate()
+    {
+        // Βάζουμε ένα μικρό delay γιατί το Unity βγάζει warnings αν προσπαθήσεις 
+        // να αλλάξεις UI elements την ίδια ακριβώς στιγμή που κάνει validate τον Inspector.
+        UnityEditor.EditorApplication.delayCall += () =>
+        {
+            if (this == null) return;
+            ApplyLanguage(!previewEnglish);
+        };
+    }
+#endif
+
+    [ContextMenu("Set Greek")] // Προσθέτει επιλογή στο δεξί κλικ του script στον Inspector
     public void SetGreek()
     {
         ApplyLanguage(true);
     }
 
+    [ContextMenu("Set English")] // Προσθέτει επιλογή στο δεξί κλικ του script στον Inspector
     public void SetEnglish()
     {
         ApplyLanguage(false);
